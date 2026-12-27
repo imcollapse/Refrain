@@ -1,5 +1,5 @@
 name: Question
-description: Ask how to set up or use Cadence.
+description: Ask how to set up or use Refrain.
 title: "question: "
 labels: ["question"]
 body:
@@ -14,4 +14,4 @@ body:
     id: setup
     attributes:
       label: Your setup
-      description: How you run Cadence (Docker or native build) and which client library your bot uses.
+      description: How you run Refrain (Docker or native build) and which client library your bot uses.

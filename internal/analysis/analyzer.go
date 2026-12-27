@@ -4,7 +4,7 @@ import (
 	"math"
 	"sync"
 
-	"github.com/greed/cadence/internal/audio"
+	"github.com/imcollapse/Refrain/internal/audio"
 )
 
 const (

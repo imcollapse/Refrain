@@ -3,7 +3,7 @@ package player
 import (
 	"math"
 
-	"github.com/greed/cadence/internal/source"
+	"github.com/imcollapse/Refrain/internal/source"
 )
 
 const (

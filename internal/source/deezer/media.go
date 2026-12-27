@@ -11,8 +11,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/greed/cadence/internal/metrics"
-	"github.com/greed/cadence/internal/source"
+	"github.com/imcollapse/Refrain/internal/metrics"
+	"github.com/imcollapse/Refrain/internal/source"
 )
 
 var gwBase = "https://www.deezer.com/ajax/gw-light.php"

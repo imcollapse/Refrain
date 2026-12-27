@@ -6,7 +6,7 @@ import (
 	"time"
 
 	"github.com/coder/websocket"
-	"github.com/greed/cadence/internal/session"
+	"github.com/imcollapse/Refrain/internal/session"
 )
 
 const (

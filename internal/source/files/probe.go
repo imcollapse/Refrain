@@ -4,8 +4,8 @@ import (
 	"path"
 	"strings"
 
-	"github.com/greed/cadence/internal/codec"
-	"github.com/greed/cadence/internal/source"
+	"github.com/imcollapse/Refrain/internal/codec"
+	"github.com/imcollapse/Refrain/internal/source"
 )
 
 const (
@@ -33,7 +33,7 @@ func probe(src string, fetch fetchFunc, size int64) (probed, error) {
 	audio := head[min(tagEnd, len(head)):]
 	if len(audio) < audioProbe && len(head) == headBytes {
 		if tagEnd > maxTagSkip || (out.sized && int64(tagEnd) >= size) {
-			return probed{}, source.Fail(source.SeverityCommon, src, "not an mp3 file cadence can play", nil)
+			return probed{}, source.Fail(source.SeverityCommon, src, "not an mp3 file refrain can play", nil)
 		}
 		if audio, err = fetch(int64(tagEnd), audioProbe); err != nil {
 			return probed{}, err
@@ -45,7 +45,7 @@ func probe(src string, fetch fetchFunc, size int64) (probed, error) {
 	}
 	info, ok := codec.ProbeMP3(audio, remaining)
 	if !ok {
-		return probed{}, source.Fail(source.SeverityCommon, src, "not an mp3 file cadence can play", nil)
+		return probed{}, source.Fail(source.SeverityCommon, src, "not an mp3 file refrain can play", nil)
 	}
 	out.durationMs = info.DurationMs
 	return out, nil

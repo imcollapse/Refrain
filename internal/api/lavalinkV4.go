@@ -7,11 +7,11 @@ import (
 	"strings"
 	"time"
 
-	"github.com/greed/cadence/internal/analysis"
-	"github.com/greed/cadence/internal/lavalink"
-	"github.com/greed/cadence/internal/session"
-	"github.com/greed/cadence/internal/source"
-	"github.com/greed/cadence/internal/voice"
+	"github.com/imcollapse/Refrain/internal/analysis"
+	"github.com/imcollapse/Refrain/internal/lavalink"
+	"github.com/imcollapse/Refrain/internal/session"
+	"github.com/imcollapse/Refrain/internal/source"
+	"github.com/imcollapse/Refrain/internal/voice"
 )
 
 const aliasSourceV4 = "youtube"
@@ -52,11 +52,11 @@ func (s *Server) infoV4(w http.ResponseWriter, r *http.Request) {
 		"buildTime":      s.started.UnixMilli(),
 		"git":            map[string]any{"branch": "main", "commit": "", "commitTime": 0},
 		"jvm":            runtime.Version(),
-		"lavaplayer":     "cadence " + Version,
+		"lavaplayer":     "refrain " + Version,
 		"sourceManagers": append(s.resolver.Sources(), aliasSourceV4),
 		"filters":        filtersV4,
 		"plugins":        []any{},
-		"cadence":        Version,
+		"refrain":        Version,
 		"wireClock":      true,
 		"mixing":         true,
 		"dave":           voice.DaveAvailable(),

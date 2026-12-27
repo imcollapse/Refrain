@@ -1,4 +1,4 @@
-module github.com/greed/cadence
+module github.com/imcollapse/Refrain
 
 go 1.26.0
 

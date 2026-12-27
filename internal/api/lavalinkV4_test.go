@@ -11,7 +11,7 @@ import (
 	"time"
 
 	"github.com/coder/websocket"
-	"github.com/greed/cadence/internal/source"
+	"github.com/imcollapse/Refrain/internal/source"
 )
 
 func dialV4(t *testing.T, ts *httptest.Server) (*websocket.Conn, string) {
@@ -123,7 +123,7 @@ func TestV4SessionSendsStatsAndLavalinkPlayers(t *testing.T) {
 	msgs := readUntil(t, conn, func(m map[string]any) bool { return m["type"] == "TrackEndEvent" })
 	for _, m := range msgs {
 		if m["type"] == "TrackLoadingEvent" {
-			t.Fatal("cadence-only event sent to a client that did not opt in")
+			t.Fatal("refrain-only event sent to a client that did not opt in")
 		}
 	}
 	end := msgs[len(msgs)-1]
@@ -136,11 +136,11 @@ func TestV4SessionSendsStatsAndLavalinkPlayers(t *testing.T) {
 	}
 }
 
-func TestV4CadenceEventsAreOptIn(t *testing.T) {
+func TestV4RefrainEventsAreOptIn(t *testing.T) {
 	ts, _ := newTestServer(t)
 	conn, sid := dialV4(t, ts)
 	defer conn.CloseNow()
-	if res, _ := call(t, "PATCH", ts.URL+"/v4/sessions/"+sid, map[string]any{"cadenceEvents": true}); res.StatusCode != http.StatusOK {
+	if res, _ := call(t, "PATCH", ts.URL+"/v4/sessions/"+sid, map[string]any{"refrainEvents": true}); res.StatusCode != http.StatusOK {
 		t.Fatalf("session patch %d", res.StatusCode)
 	}
 	enc := source.Track{Source: "stub", Identifier: "1", Title: "x"}.Encode()

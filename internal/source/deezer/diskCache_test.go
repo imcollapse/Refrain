@@ -7,7 +7,7 @@ import (
 	"log/slog"
 	"testing"
 
-	"github.com/greed/cadence/internal/audiocache"
+	"github.com/imcollapse/Refrain/internal/audiocache"
 )
 
 func withDisk(t *testing.T, d *Deezer) *audiocache.Store {

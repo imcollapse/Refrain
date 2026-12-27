@@ -13,8 +13,8 @@ import (
 	"sync"
 	"time"
 
-	"github.com/greed/cadence/internal/httpx"
-	"github.com/greed/cadence/internal/source"
+	"github.com/imcollapse/Refrain/internal/httpx"
+	"github.com/imcollapse/Refrain/internal/source"
 )
 
 const (

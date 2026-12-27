@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/greed/cadence/internal/audio"
+	"github.com/imcollapse/Refrain/internal/audio"
 )
 
 func constantClip(ms int64, value int16) *voiceClip {

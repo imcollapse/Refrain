@@ -4,7 +4,7 @@ import (
 	"errors"
 	"time"
 
-	"github.com/greed/cadence/internal/source"
+	"github.com/imcollapse/Refrain/internal/source"
 )
 
 var adoptWindow = 5 * time.Second

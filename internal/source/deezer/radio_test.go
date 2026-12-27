@@ -4,7 +4,7 @@ import (
 	"context"
 	"testing"
 
-	"github.com/greed/cadence/internal/source"
+	"github.com/imcollapse/Refrain/internal/source"
 )
 
 func TestMixSongBecomesAPlayableTrack(t *testing.T) {

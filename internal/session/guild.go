@@ -8,10 +8,10 @@ import (
 	"sync/atomic"
 	"time"
 
-	"github.com/greed/cadence/internal/codec"
-	"github.com/greed/cadence/internal/metrics"
-	"github.com/greed/cadence/internal/player"
-	"github.com/greed/cadence/internal/voice"
+	"github.com/imcollapse/Refrain/internal/codec"
+	"github.com/imcollapse/Refrain/internal/metrics"
+	"github.com/imcollapse/Refrain/internal/player"
+	"github.com/imcollapse/Refrain/internal/voice"
 )
 
 var errIncompleteVoice = errors.New("incomplete voice server state")

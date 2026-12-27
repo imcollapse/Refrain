@@ -12,23 +12,23 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/greed/cadence/internal/analysis"
-	"github.com/greed/cadence/internal/api"
-	"github.com/greed/cadence/internal/audio"
-	"github.com/greed/cadence/internal/audiocache"
-	"github.com/greed/cadence/internal/codec"
-	"github.com/greed/cadence/internal/config"
-	"github.com/greed/cadence/internal/httpx"
-	"github.com/greed/cadence/internal/peercache"
-	"github.com/greed/cadence/internal/player"
-	"github.com/greed/cadence/internal/session"
-	"github.com/greed/cadence/internal/source"
-	"github.com/greed/cadence/internal/source/applemusic"
-	"github.com/greed/cadence/internal/source/deezer"
-	"github.com/greed/cadence/internal/source/files"
-	"github.com/greed/cadence/internal/source/soundcloud"
-	"github.com/greed/cadence/internal/source/spotify"
-	"github.com/greed/cadence/internal/voice"
+	"github.com/imcollapse/Refrain/internal/analysis"
+	"github.com/imcollapse/Refrain/internal/api"
+	"github.com/imcollapse/Refrain/internal/audio"
+	"github.com/imcollapse/Refrain/internal/audiocache"
+	"github.com/imcollapse/Refrain/internal/codec"
+	"github.com/imcollapse/Refrain/internal/config"
+	"github.com/imcollapse/Refrain/internal/httpx"
+	"github.com/imcollapse/Refrain/internal/peercache"
+	"github.com/imcollapse/Refrain/internal/player"
+	"github.com/imcollapse/Refrain/internal/session"
+	"github.com/imcollapse/Refrain/internal/source"
+	"github.com/imcollapse/Refrain/internal/source/applemusic"
+	"github.com/imcollapse/Refrain/internal/source/deezer"
+	"github.com/imcollapse/Refrain/internal/source/files"
+	"github.com/imcollapse/Refrain/internal/source/soundcloud"
+	"github.com/imcollapse/Refrain/internal/source/spotify"
+	"github.com/imcollapse/Refrain/internal/voice"
 )
 
 const shutdownGrace = 10 * time.Second
@@ -55,7 +55,7 @@ func level(raw string) slog.Level {
 
 func main() {
 	if err := run(); err != nil {
-		slog.Error("cadence stopped", "error", err)
+		slog.Error("refrain stopped", "error", err)
 		os.Exit(1)
 	}
 }
@@ -80,7 +80,7 @@ func run() error {
 	log := slog.New(slog.NewJSONHandler(os.Stdout, &slog.HandlerOptions{Level: level(cfg.LogLevel)}))
 	slog.SetDefault(log)
 	if err := nativeReady(); err != nil {
-		if os.Getenv("CADENCE_ALLOW_NO_VOICE") != "true" {
+		if !cfg.AllowNoVoice {
 			return err
 		}
 		log.Error("voice is disabled in this build; only search and analysis will work", "error", err)
@@ -131,7 +131,7 @@ func run() error {
 	if cfg.LocalDir != "" {
 		local, err := files.NewLocal(cfg.LocalDir, log)
 		if err != nil {
-			return fmt.Errorf("CADENCE_LOCAL_DIR: %w", err)
+			return fmt.Errorf("REFRAIN_LOCAL_DIR: %w", err)
 		}
 		resolver.UseDirect(local)
 	}
@@ -189,7 +189,7 @@ func run() error {
 	httpServer := &http.Server{Addr: cfg.Address, Handler: server.Handler(), ReadHeaderTimeout: 10 * time.Second}
 	errs := make(chan error, 1)
 	go func() {
-		log.Info("cadence listening", "address", cfg.Address, "version", api.Version, "sources", resolver.Sources(), "dave", voice.DaveAvailable())
+		log.Info("refrain listening", "address", cfg.Address, "version", api.Version, "sources", resolver.Sources(), "dave", voice.DaveAvailable())
 		errs <- httpServer.ListenAndServe()
 	}()
 

@@ -7,9 +7,9 @@ import (
 	"sync"
 	"time"
 
-	"github.com/greed/cadence/internal/audio"
-	"github.com/greed/cadence/internal/metrics"
-	"github.com/greed/cadence/internal/source"
+	"github.com/imcollapse/Refrain/internal/audio"
+	"github.com/imcollapse/Refrain/internal/metrics"
+	"github.com/imcollapse/Refrain/internal/source"
 )
 
 const (

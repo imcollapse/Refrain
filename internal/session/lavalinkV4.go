@@ -3,8 +3,8 @@ package session
 import (
 	"time"
 
-	"github.com/greed/cadence/internal/lavalink"
-	"github.com/greed/cadence/internal/player"
+	"github.com/imcollapse/Refrain/internal/lavalink"
+	"github.com/imcollapse/Refrain/internal/player"
 )
 
 type Protocol int
@@ -16,11 +16,11 @@ const (
 
 const statsInterval = time.Minute
 
-func (s *Session) SetCadenceEvents(on bool) {
+func (s *Session) SetRefrainEvents(on bool) {
 	s.extras.Store(on)
 }
 
-func (s *Session) CadenceEvents() bool {
+func (s *Session) RefrainEvents() bool {
 	return s.extras.Load()
 }
 

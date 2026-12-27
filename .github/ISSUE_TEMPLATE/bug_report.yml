@@ -1,17 +1,17 @@
 name: Bug report
-description: Something in Cadence doesn't work the way it should.
+description: Something in Refrain doesn't work the way it should.
 title: "bug: "
 labels: ["bug", "needs triage"]
 body:
   - type: markdown
     attributes:
       value: |
-        Thanks for taking the time to report this. Please don't include your `CADENCE_PASSWORD`, Deezer ARL, master key or any other credential. For security problems, use a private advisory instead (see SECURITY.md).
+        Thanks for taking the time to report this. Please don't include your `REFRAIN_PASSWORD`, Deezer ARL, master key or any other credential. For security problems, use a private advisory instead (see SECURITY.md).
   - type: dropdown
     id: area
     attributes:
       label: Area
-      description: Which part of Cadence is affected?
+      description: Which part of Refrain is affected?
       options:
         - Voice (joining, silence, disconnects, DAVE)
         - Playback and mixing (crossfades, seeking, filters)
@@ -45,12 +45,12 @@ body:
     id: logs
     attributes:
       label: Logs
-      description: Relevant Cadence log lines around the problem. Remove anything private first.
+      description: Relevant Refrain log lines around the problem. Remove anything private first.
       render: json
   - type: input
     id: version
     attributes:
-      label: Cadence version
+      label: Refrain version
       description: The `version` from `GET /v4/info`, or the commit you built from.
     validations:
       required: true

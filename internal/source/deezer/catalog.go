@@ -7,7 +7,7 @@ import (
 	"net/url"
 	"strconv"
 
-	"github.com/greed/cadence/internal/source"
+	"github.com/imcollapse/Refrain/internal/source"
 )
 
 const (

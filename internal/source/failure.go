@@ -5,7 +5,7 @@ import (
 	"errors"
 	"fmt"
 
-	"github.com/greed/cadence/internal/httpx"
+	"github.com/imcollapse/Refrain/internal/httpx"
 )
 
 type Severity string

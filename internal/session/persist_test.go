@@ -11,7 +11,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/greed/cadence/internal/source"
+	"github.com/imcollapse/Refrain/internal/source"
 )
 
 type slowAudio struct{}
@@ -40,9 +40,9 @@ func testManager() *Manager {
 func TestSaveAndRestoreKeepsTheSessionAndItsPlayers(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "state.json")
 	m := testManager()
-	s := m.Create("bot", "greed", time.Minute, ProtocolV4)
+	s := m.Create("bot", "test-bot", time.Minute, ProtocolV4)
 	s.Configure(true, time.Minute)
-	s.SetCadenceEvents(true)
+	s.SetRefrainEvents(true)
 	g := s.Guild("42", true)
 	g.Player.SetVolume(77)
 	g.SetBitrate(128000)
@@ -64,7 +64,7 @@ func TestSaveAndRestoreKeepsTheSessionAndItsPlayers(t *testing.T) {
 		t.Fatal("state file was not consumed")
 	}
 	got, resumable := m2.Resume(s.ID, "bot")
-	if !resumable || got.Protocol != ProtocolV4 || !got.CadenceEvents() {
+	if !resumable || got.Protocol != ProtocolV4 || !got.RefrainEvents() {
 		t.Fatalf("session not resumable as before: %v %+v", resumable, got)
 	}
 	if _, wasResumed, err := got.Attach(); err != nil || !wasResumed {
@@ -86,7 +86,7 @@ func TestSaveAndRestoreKeepsTheSessionAndItsPlayers(t *testing.T) {
 func TestExpiredOrNonResumingSessionsAreNotRestored(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "state.json")
 	m := testManager()
-	m.Create("bot", "greed", time.Minute, ProtocolV4)
+	m.Create("bot", "test-bot", time.Minute, ProtocolV4)
 	if n, _ := m.Save(path); n != 0 {
 		t.Fatalf("a non-resuming session was saved")
 	}

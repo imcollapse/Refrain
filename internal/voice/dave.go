@@ -7,7 +7,7 @@ import (
 	"github.com/disgoorg/godave"
 )
 
-var ErrNoDave = errors.New("cadence was built without the native tag, so DAVE is unavailable and Discord will reject voice")
+var ErrNoDave = errors.New("refrain was built without the native tag, so DAVE is unavailable and Discord will reject voice")
 
 var daveFactory godave.SessionCreateFunc
 

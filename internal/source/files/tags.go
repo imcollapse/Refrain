@@ -5,7 +5,7 @@ import (
 	"strings"
 	"unicode/utf16"
 
-	"github.com/greed/cadence/internal/codec"
+	"github.com/imcollapse/Refrain/internal/codec"
 )
 
 type tags struct {

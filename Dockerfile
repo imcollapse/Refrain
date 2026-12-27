@@ -10,13 +10,13 @@ WORKDIR /src
 COPY go.mod go.sum ./
 RUN go mod download
 COPY . .
-RUN go test ./... && go build -tags native,nolibopusfile -trimpath -ldflags "-s -w" -o /out/cadence ./cmd/cadence
+RUN go test ./... && go build -tags native,nolibopusfile -trimpath -ldflags "-s -w" -o /out/refrain ./cmd/refrain
 
 FROM debian:bookworm-slim
 RUN apt-get update && apt-get install -y --no-install-recommends libopus0 ca-certificates && rm -rf /var/lib/apt/lists/*
 COPY --from=build /root/.local/lib/libdave.so /usr/local/lib/libdave.so
 RUN ldconfig
-COPY --from=build /out/cadence /usr/local/bin/cadence
+COPY --from=build /out/refrain /usr/local/bin/refrain
 USER nobody
 EXPOSE 2333
-ENTRYPOINT ["/usr/local/bin/cadence"]
+ENTRYPOINT ["/usr/local/bin/refrain"]

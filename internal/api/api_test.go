@@ -14,9 +14,9 @@ import (
 	"time"
 
 	"github.com/coder/websocket"
-	"github.com/greed/cadence/internal/analysis"
-	"github.com/greed/cadence/internal/session"
-	"github.com/greed/cadence/internal/source"
+	"github.com/imcollapse/Refrain/internal/analysis"
+	"github.com/imcollapse/Refrain/internal/session"
+	"github.com/imcollapse/Refrain/internal/source"
 )
 
 type stubAudio struct{}

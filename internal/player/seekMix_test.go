@@ -3,7 +3,7 @@ package player
 import (
 	"testing"
 
-	"github.com/greed/cadence/internal/audio"
+	"github.com/imcollapse/Refrain/internal/audio"
 )
 
 func TestSeekDuringArmedMixDropsTheMixAndSeeks(t *testing.T) {

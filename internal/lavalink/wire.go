@@ -4,8 +4,8 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/greed/cadence/internal/player"
-	"github.com/greed/cadence/internal/source"
+	"github.com/imcollapse/Refrain/internal/player"
+	"github.com/imcollapse/Refrain/internal/source"
 )
 
 type TrackInfo struct {

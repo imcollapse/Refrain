@@ -3,7 +3,7 @@ package player
 import (
 	"sync"
 
-	"github.com/greed/cadence/internal/source"
+	"github.com/imcollapse/Refrain/internal/source"
 )
 
 type EventType string

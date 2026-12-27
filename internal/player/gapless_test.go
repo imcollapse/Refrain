@@ -8,8 +8,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/greed/cadence/internal/audio"
-	"github.com/greed/cadence/internal/source"
+	"github.com/imcollapse/Refrain/internal/audio"
+	"github.com/imcollapse/Refrain/internal/source"
 )
 
 func count(rec *recorder, typ EventType) int {

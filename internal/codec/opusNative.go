@@ -3,7 +3,7 @@
 package codec
 
 import (
-	"github.com/greed/cadence/internal/audio"
+	"github.com/imcollapse/Refrain/internal/audio"
 	"gopkg.in/hraban/opus.v2"
 )
 

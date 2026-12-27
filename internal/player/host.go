@@ -8,9 +8,9 @@ import (
 	"io"
 	"math"
 
-	"github.com/greed/cadence/internal/audio"
-	"github.com/greed/cadence/internal/codec"
-	"github.com/greed/cadence/internal/metrics"
+	"github.com/imcollapse/Refrain/internal/audio"
+	"github.com/imcollapse/Refrain/internal/codec"
+	"github.com/imcollapse/Refrain/internal/metrics"
 )
 
 const (

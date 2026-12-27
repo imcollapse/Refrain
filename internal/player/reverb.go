@@ -3,7 +3,7 @@ package player
 import (
 	"math"
 
-	"github.com/greed/cadence/internal/audio"
+	"github.com/imcollapse/Refrain/internal/audio"
 )
 
 type Reverb struct {

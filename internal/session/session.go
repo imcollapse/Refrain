@@ -11,11 +11,11 @@ import (
 	"sync/atomic"
 	"time"
 
-	"github.com/greed/cadence/internal/analysis"
-	"github.com/greed/cadence/internal/lavalink"
-	"github.com/greed/cadence/internal/metrics"
-	"github.com/greed/cadence/internal/player"
-	"github.com/greed/cadence/internal/source"
+	"github.com/imcollapse/Refrain/internal/analysis"
+	"github.com/imcollapse/Refrain/internal/lavalink"
+	"github.com/imcollapse/Refrain/internal/metrics"
+	"github.com/imcollapse/Refrain/internal/player"
+	"github.com/imcollapse/Refrain/internal/source"
 )
 
 const (

@@ -8,9 +8,9 @@ import (
 	"path/filepath"
 	"time"
 
-	"github.com/greed/cadence/internal/player"
-	"github.com/greed/cadence/internal/source"
-	"github.com/greed/cadence/internal/voice"
+	"github.com/imcollapse/Refrain/internal/player"
+	"github.com/imcollapse/Refrain/internal/source"
+	"github.com/imcollapse/Refrain/internal/voice"
 )
 
 const stateVersion = 1
@@ -33,7 +33,7 @@ type savedSession struct {
 	ClientName    string        `json:"clientName"`
 	Protocol      Protocol      `json:"protocol"`
 	TimeoutMs     int64         `json:"timeoutMs"`
-	CadenceEvents bool          `json:"cadenceEvents"`
+	RefrainEvents bool          `json:"cadenceEvents"`
 	Players       []savedPlayer `json:"players"`
 }
 
@@ -50,7 +50,7 @@ func (m *Manager) snapshot() savedState {
 		if !resuming {
 			continue
 		}
-		ss := savedSession{ID: s.ID, UserID: s.UserID, ClientName: s.ClientName, Protocol: s.Protocol, TimeoutMs: timeout.Milliseconds(), CadenceEvents: s.CadenceEvents()}
+		ss := savedSession{ID: s.ID, UserID: s.UserID, ClientName: s.ClientName, Protocol: s.Protocol, TimeoutMs: timeout.Milliseconds(), RefrainEvents: s.RefrainEvents()}
 		for _, g := range s.Guilds() {
 			server, _, _ := g.VoiceState()
 			ps := g.Player.State()
@@ -130,7 +130,7 @@ func (m *Manager) Restore(path string) (RestoreReport, error) {
 
 func (m *Manager) restoreSession(ss savedSession, remaining time.Duration) *Session {
 	s := m.newSession(ss.ID, ss.UserID, ss.ClientName, remaining, ss.Protocol)
-	s.extras.Store(ss.CadenceEvents)
+	s.extras.Store(ss.RefrainEvents)
 	s.mu.Lock()
 	s.resuming = true
 	s.timeout = time.Duration(ss.TimeoutMs) * time.Millisecond

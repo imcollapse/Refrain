@@ -3,7 +3,7 @@ package player
 import (
 	"math"
 
-	"github.com/greed/cadence/internal/audio"
+	"github.com/imcollapse/Refrain/internal/audio"
 )
 
 var EqualizerBandsHz = [15]float64{25, 40, 63, 100, 160, 250, 400, 630, 1000, 1600, 2500, 4000, 6300, 10000, 16000}

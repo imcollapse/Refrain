@@ -1,6 +1,6 @@
 .env
-/cadence
-/cadence.exe
+/refrain
+/refrain.exe
 *.test
 *.out
 CLAUDE.md

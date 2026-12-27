@@ -12,8 +12,8 @@ import (
 	"path/filepath"
 	"strings"
 
-	"github.com/greed/cadence/internal/codec"
-	"github.com/greed/cadence/internal/source"
+	"github.com/imcollapse/Refrain/internal/codec"
+	"github.com/imcollapse/Refrain/internal/source"
 )
 
 const (

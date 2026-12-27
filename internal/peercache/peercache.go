@@ -11,8 +11,8 @@ import (
 	"sync"
 	"time"
 
-	"github.com/greed/cadence/internal/audiocache"
-	"github.com/greed/cadence/internal/metrics"
+	"github.com/imcollapse/Refrain/internal/audiocache"
+	"github.com/imcollapse/Refrain/internal/metrics"
 )
 
 const (

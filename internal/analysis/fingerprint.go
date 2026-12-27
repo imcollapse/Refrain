@@ -7,7 +7,7 @@ import (
 
 const (
 	AnalysisVersion = 3
-	AnalyzerVersion = "cadence/1"
+	AnalyzerVersion = "refrain/1"
 	registrySize    = 512
 )
 

@@ -10,7 +10,7 @@ const (
 	DefaultComplexity = 10
 )
 
-var ErrNoNativeOpus = errors.New("cadence was built without the native tag, so libopus is unavailable")
+var ErrNoNativeOpus = errors.New("refrain was built without the native tag, so libopus is unavailable")
 
 type Encoder interface {
 	Encode(pcm []int16, out []byte) (int, error)

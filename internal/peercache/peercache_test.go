@@ -10,7 +10,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/greed/cadence/internal/audiocache"
+	"github.com/imcollapse/Refrain/internal/audiocache"
 )
 
 const token = "s3cret"

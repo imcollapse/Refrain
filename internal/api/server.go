@@ -11,12 +11,12 @@ import (
 	"strings"
 	"time"
 
-	"github.com/greed/cadence/internal/analysis"
-	"github.com/greed/cadence/internal/audiocache"
-	"github.com/greed/cadence/internal/metrics"
-	"github.com/greed/cadence/internal/session"
-	"github.com/greed/cadence/internal/source"
-	"github.com/greed/cadence/internal/voice"
+	"github.com/imcollapse/Refrain/internal/analysis"
+	"github.com/imcollapse/Refrain/internal/audiocache"
+	"github.com/imcollapse/Refrain/internal/metrics"
+	"github.com/imcollapse/Refrain/internal/session"
+	"github.com/imcollapse/Refrain/internal/source"
+	"github.com/imcollapse/Refrain/internal/voice"
 )
 
 const (
@@ -202,14 +202,14 @@ func (s *Server) metrics(w http.ResponseWriter, r *http.Request) {
 	players, playing := s.counts()
 	st := s.offline.Stats()
 	gauges := []metrics.Gauge{
-		{Name: "cadence_players", Help: "Players held.", Value: float64(players)},
-		{Name: "cadence_playing_players", Help: "Players currently sending audio.", Value: float64(playing)},
-		{Name: "cadence_sessions", Help: "Client sessions.", Value: float64(len(s.sessions.Sessions()))},
-		{Name: "cadence_analysis_queued", Help: "Offline analyses waiting.", Value: float64(st.Queued)},
-		{Name: "cadence_analysis_dropped_total", Help: "Offline analyses dropped because the queue was full.", Value: float64(st.Dropped)},
+		{Name: "refrain_players", Help: "Players held.", Value: float64(players)},
+		{Name: "refrain_playing_players", Help: "Players currently sending audio.", Value: float64(playing)},
+		{Name: "refrain_sessions", Help: "Client sessions.", Value: float64(len(s.sessions.Sessions()))},
+		{Name: "refrain_analysis_queued", Help: "Offline analyses waiting.", Value: float64(st.Queued)},
+		{Name: "refrain_analysis_dropped_total", Help: "Offline analyses dropped because the queue was full.", Value: float64(st.Dropped)},
 	}
 	if up, ok := s.resolver.Audio().(interface{ Up() bool }); ok {
-		gauges = append(gauges, metrics.Gauge{Name: "cadence_deezer_up", Help: "1 when a Deezer account can stream, 0 when every account is rejected.", Value: boolGauge(up.Up())})
+		gauges = append(gauges, metrics.Gauge{Name: "refrain_deezer_up", Help: "1 when a Deezer account can stream, 0 when every account is rejected.", Value: boolGauge(up.Up())})
 	}
 	w.Header().Set("Content-Type", "text/plain; version=0.0.4")
 	metrics.Write(w, gauges)
@@ -396,14 +396,18 @@ func (s *Server) updateSession(w http.ResponseWriter, r *http.Request) {
 	var body struct {
 		Resuming      *bool `json:"resuming"`
 		Timeout       *int  `json:"timeout"`
-		CadenceEvents *bool `json:"cadenceEvents"`
+		RefrainEvents *bool `json:"refrainEvents"`
+		LegacyEvents  *bool `json:"cadenceEvents"`
 	}
 	if err := decode(r, &body); err != nil {
 		fail(w, r, http.StatusBadRequest, err.Error())
 		return
 	}
-	if body.CadenceEvents != nil {
-		sess.SetCadenceEvents(*body.CadenceEvents)
+	if body.RefrainEvents == nil {
+		body.RefrainEvents = body.LegacyEvents
+	}
+	if body.RefrainEvents != nil {
+		sess.SetRefrainEvents(*body.RefrainEvents)
 	}
 	resuming, timeout := sess.Settings()
 	if body.Resuming != nil {

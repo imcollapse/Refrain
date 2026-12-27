@@ -8,10 +8,10 @@ import (
 	"io"
 	"math"
 
-	"github.com/greed/cadence/internal/cache"
-	"github.com/greed/cadence/internal/codec"
-	"github.com/greed/cadence/internal/metrics"
-	"github.com/greed/cadence/internal/source"
+	"github.com/imcollapse/Refrain/internal/cache"
+	"github.com/imcollapse/Refrain/internal/codec"
+	"github.com/imcollapse/Refrain/internal/metrics"
+	"github.com/imcollapse/Refrain/internal/source"
 )
 
 const (

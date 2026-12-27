@@ -6,7 +6,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/greed/cadence/internal/audio"
+	"github.com/imcollapse/Refrain/internal/audio"
 )
 
 func fadingPlayer(fade time.Duration) (*Player, *recorder) {
@@ -112,6 +112,6 @@ func TestNoFadeConfiguredPausesImmediately(t *testing.T) {
 	frame(t, p, &out)
 	p.Pause(true)
 	if _, ok := p.NextFrame(&out); ok {
-		t.Fatal("without CADENCE_PAUSE_FADE_MS a pause must stop on the next frame")
+		t.Fatal("without REFRAIN_PAUSE_FADE_MS a pause must stop on the next frame")
 	}
 }

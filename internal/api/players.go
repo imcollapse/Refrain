@@ -6,10 +6,10 @@ import (
 	"errors"
 	"net/http"
 
-	"github.com/greed/cadence/internal/player"
-	"github.com/greed/cadence/internal/session"
-	"github.com/greed/cadence/internal/source"
-	"github.com/greed/cadence/internal/voice"
+	"github.com/imcollapse/Refrain/internal/player"
+	"github.com/imcollapse/Refrain/internal/session"
+	"github.com/imcollapse/Refrain/internal/source"
+	"github.com/imcollapse/Refrain/internal/voice"
 )
 
 func (s *Server) guild(w http.ResponseWriter, r *http.Request, create bool) (*session.Session, *session.Guild, bool) {

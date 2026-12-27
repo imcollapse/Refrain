@@ -4,7 +4,7 @@ import (
 	"math"
 	"testing"
 
-	"github.com/greed/cadence/internal/audio"
+	"github.com/imcollapse/Refrain/internal/audio"
 )
 
 func framesFor(ms int) int { return ms / audio.FrameMs }

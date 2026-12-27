@@ -10,10 +10,10 @@ import (
 	"os"
 	"time"
 
-	"github.com/greed/cadence/internal/codec"
-	"github.com/greed/cadence/internal/config"
-	"github.com/greed/cadence/internal/httpx"
-	"github.com/greed/cadence/internal/source/deezer"
+	"github.com/imcollapse/Refrain/internal/codec"
+	"github.com/imcollapse/Refrain/internal/config"
+	"github.com/imcollapse/Refrain/internal/httpx"
+	"github.com/imcollapse/Refrain/internal/source/deezer"
 )
 
 func main() {

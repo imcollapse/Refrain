@@ -8,8 +8,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/greed/cadence/internal/codec"
-	"github.com/greed/cadence/internal/source"
+	"github.com/imcollapse/Refrain/internal/codec"
+	"github.com/imcollapse/Refrain/internal/source"
 )
 
 const synthBitrate, synthRate = 128, 44100
