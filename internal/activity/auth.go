@@ -42,5 +42,6 @@ func (a Auth) channel(r *http.Request) string {
 		id.Created > now+30 || id.Expires <= now || strconv.FormatInt(id.Created, 10) != r.Header.Get("X-Signature-Timestamp") {
 		return ""
 	}
+	r.SetPathValue("expires", strconv.FormatInt(id.Expires, 10))
 	return id.Channel
 }

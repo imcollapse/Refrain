@@ -14,6 +14,7 @@ COPY cmd/activity ./cmd/activity
 RUN CGO_ENABLED=0 go build -trimpath -o /activity-server ./cmd/activity
 
 FROM scratch
+COPY --from=build /etc/ssl/certs/ca-certificates.crt /etc/ssl/certs/ca-certificates.crt
 COPY --from=build /activity-server /activity-server
 COPY --from=web /web/dist /activity/dist
 USER 65534:65534

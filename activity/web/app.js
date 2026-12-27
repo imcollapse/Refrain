@@ -34,7 +34,7 @@ function row(track, id) {
   const artist = document.createElement("small");
   const length = document.createElement("small");
   title.textContent = track.title;
-  artist.textContent = track.artist;
+  artist.textContent = [track.artist, track.source].filter(Boolean).join(" · ");
   length.textContent = time(track.duration);
   details.append(title, artist);
   item.append(details, length);
@@ -48,20 +48,36 @@ function row(track, id) {
   return item;
 }
 
+// Match owner-supplied share links locally. Keep Apple Music's song ID.
+function canonicalLink(value) {
+  if (!value.startsWith("https://")) return null;
+  try {
+    const url = new URL(value);
+    const id = url.searchParams.get("i");
+    return url.origin + url.pathname.replace(/\/$/, "") + (id ? "?i=" + id : "");
+  } catch {
+    return null;
+  }
+}
+
 function filter() {
-  const query = $("search").value.trim().toLowerCase();
+  const input = $("search").value.trim();
+  const query = input.toLowerCase();
+  const link = canonicalLink(input);
   const songs = [];
   tracks.forEach((track, id) => {
-    if ((track.title + " " + track.artist).toLowerCase().includes(query))
+    if ($("source").value && track.source !== $("source").value) return;
+    if (link ? track.links?.some(alias => canonicalLink(alias) === link)
+      : (track.title + " " + track.artist).toLowerCase().includes(query))
       songs.push(row(track, id));
   });
-  $("songs").replaceChildren(...(songs.length ? songs : ["No matches."]));
+  $("songs").replaceChildren(...(songs.length ? songs : [link ? "This link isn’t in the shared library." : "No matches."]));
 }
 
 function tab(library) {
   $("library").setAttribute("aria-pressed", library);
   $("up").setAttribute("aria-pressed", !library);
-  $("songs").hidden = $("search").hidden = !library;
+  $("songs").hidden = $("find").hidden = !library;
   $("queue").hidden = library;
 }
 
@@ -72,8 +88,16 @@ function position() {
 function align(force = false) {
   if (!state?.queue.length || !audio.readyState || (audio.seeking && !force)) return;
   const target = Math.min(position() / 1000, audio.duration);
-  if (Number.isFinite(target) && (force || Math.abs(audio.currentTime - target) > .35))
+  if (!Number.isFinite(target)) return;
+  const drift = target - audio.currentTime;
+  if (force || Math.abs(drift) > .25) {
+    audio.playbackRate = 1;
     audio.currentTime = target;
+  } else {
+    // Correct small offsets gradually without skipping samples.
+    audio.playbackRate = !state.paused && Math.abs(drift) > .06
+      ? 1 + Math.sign(drift) * .02 : 1;
+  }
 }
 
 async function play() {
@@ -126,25 +150,83 @@ function render(next, forceSeek) {
   }
 }
 
-// Serialize snapshots and controls so an old poll can't undo a newer action.
+// Estimate the server clock against performance.now(), which doesn't jump
+// when the device's wall clock changes. Prefer a recent low-latency sample.
+let offsets = [];
+let online = false;
+let retry = 500;
+let lastSeen = 0;
+function accept(next, sent) {
+  const now = performance.now();
+  if (state && next.epoch !== state.epoch) {
+    // A restart can also change the index of every file in the library.
+    location.reload();
+    return;
+  }
+  if (sent !== undefined) {
+    offsets = offsets.filter(sample => now - sample.at < 60000);
+    offsets.push({ at: now, rtt: now - sent, offset: next.serverTime - (now + sent) / 2 });
+    offsets.sort((a, b) => a.rtt - b.rtt);
+    offsets.length = Math.min(10, offsets.length);
+  }
+  if (state && next.revision <= state.revision) return;
+  lastSeen = now;
+  sampledAt = offsets.length ? Math.min(now, next.serverTime - offsets[0].offset) : now;
+  $("live").textContent = online ? "Live · " + next.listeners + " connected" : "Syncing via HTTP";
+  $("notice").textContent = "";
+  render(next, next.seek !== state?.seek || next.paused !== state?.paused);
+}
+
+// Only commands and occasional clock samples use HTTP while the socket is live.
+// Serialize commands to preserve click order. Never retry a POST automatically.
 function update(command) {
   clearTimeout(timer);
   pending = pending.then(async () => {
     clearTimeout(timer);
     const sent = performance.now();
     try {
-      const next = await request(endpoint, command);
-      sampledAt = (sent + performance.now()) / 2;
-      $("notice").textContent = "";
-      render(next, command?.op === "seek");
+      accept(await request(endpoint, command), sent);
     } catch (error) {
       $("notice").textContent = error.message;
-      if (!command && performance.now() - sampledAt > 5000) audio.pause();
+      if (!command && performance.now() - lastSeen > 8000) audio.pause();
     } finally {
-      timer = setTimeout(() => update(), 1000);
+      clearTimeout(timer);
+      timer = setTimeout(() => update(), online ? 20000 : 1000);
     }
   });
   return pending;
+}
+
+function connect() {
+  const url = new URL(endpoint + "/live", location.href);
+  url.protocol = location.protocol === "https:" ? "wss:" : "ws:";
+  let socket;
+  try {
+    socket = new WebSocket(url);
+  } catch {
+    // A restrictive proxy can block upgrades entirely.
+    return;
+  }
+  let watchdog = setTimeout(() => socket.close(), 7000);
+  socket.onmessage = event => {
+    clearTimeout(watchdog);
+    watchdog = setTimeout(() => socket.close(), 12000);
+    retry = 500;
+    if (!online) {
+      clearTimeout(timer);
+      timer = setTimeout(() => update(), 20000);
+    }
+    online = true;
+    accept(JSON.parse(event.data));
+  };
+  socket.onclose = () => {
+    clearTimeout(watchdog);
+    online = false;
+    $("live").textContent = "Reconnecting…";
+    update();
+    setTimeout(connect, retry + Math.random() * 250);
+    retry = Math.min(30000, retry * 2);
+  };
 }
 
 function control(op, position) {
@@ -163,6 +245,10 @@ async function start() {
   endpoint = "/api/room/" + encodeURIComponent(instance);
   tracks = await request("/api/tracks");
   $("session").textContent = local ? "Local preview" : "Shared listening";
+  const sources = new Set(tracks.map(track => track.source));
+  for (const source of sources) $("source").add(new Option(source, source));
+  $("source").hidden = sources.size < 2;
+  $("source").onchange = filter;
   $("search").oninput = filter;
   $("library").onclick = () => tab(true);
   $("up").onclick = () => tab(false);
@@ -202,6 +288,13 @@ async function start() {
   document.onvisibilitychange = () => { if (!document.hidden) update(); };
   filter();
   await update();
+  connect();
+  setInterval(() => {
+    if (performance.now() - lastSeen > 13000) {
+      audio.pause();
+      $("live").textContent = "Waiting for the room…";
+    } else if (!audio.paused && !dragging && !document.hidden) align();
+  }, 1000);
 }
 
 start().catch(error => {

@@ -16,12 +16,17 @@ test("two listeners share the timeline but keep their own volume", async ({ page
   await expect.poll(() => seconds(page)).toBeGreaterThan(6);
   await second.goto("/");
   await sound(second);
+  await expect(second.locator("#live")).toHaveText("Live · 2 connected");
+  await expect(page.locator("#live")).toHaveText("Live · 2 connected");
   await expect.poll(async () => Math.abs(await seconds(page) - await seconds(second))).toBeLessThan(.5);
   await second.locator("#volume").fill("22");
   await expect(second.locator("audio")).toHaveJSProperty("volume", .22);
   await expect(page.locator("audio")).toHaveJSProperty("volume", .75);
+  // Prove the second tab hears the command without another state fetch.
+  await second.route("**/api/room/preview", route => route.request().method() === "GET" ? route.abort() : route.continue());
   await page.locator("#toggle").click();
   await expect(second.locator("audio")).toHaveJSProperty("paused", true);
+  await second.unroute("**/api/room/preview");
   await second.locator("#toggle").click();
   await expect(page.locator("audio")).toHaveJSProperty("paused", false);
   await second.locator("#skip").click();
@@ -50,4 +55,33 @@ test("embedded SDK handshake selects the Discord instance", async ({page}) => {
   await page.getByRole("button", {name: "Add 440"}).click();
   await expect.poll(() => page.locator("audio").evaluate(a => a.currentTime)).toBeGreaterThan(.1);
   await expect(page.locator("#session")).toHaveText("Shared listening");
+});
+
+test("HTTP fallback and reconnect restore live state", async ({page}) => {
+  await page.addInitScript(() => {
+    const Native = window.WebSocket;
+    window.WebSocket = class extends Native {
+      constructor(url) {
+        super(url);
+        window.latestSocket = this;
+      }
+    };
+  });
+  await page.goto("/");
+  await expect(page.locator("#live")).toContainText("Live");
+  await page.evaluate(() => window.latestSocket.close());
+  await expect(page.locator("#live")).toContainText("HTTP");
+  await expect(page.locator("#live")).toContainText("Live");
+});
+
+test("filter library by source or paste a known share link", async ({page}) => {
+  await page.goto("/");
+  await page.locator("#source").selectOption("HTTPS");
+  await expect(page.locator("#songs .row")).toHaveCount(1);
+  await page.locator("#source").selectOption("");
+  await page.locator("#search").fill("https://open.spotify.com/track/example?si=abc");
+  await expect(page.locator("#songs .row")).toHaveCount(1);
+  await expect(page.locator("#songs")).toContainText("Remote example");
+  await page.locator("#search").fill("https://open.spotify.com/track/other");
+  await expect(page.locator("#songs")).toContainText("isn’t in the shared library");
 });

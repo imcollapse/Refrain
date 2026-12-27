@@ -8,7 +8,7 @@
   <script defer src="/app.js"></script>
 </head>
 <body>
-  <header><strong><span aria-hidden="true">𝄆</span> Refrain</strong><small id="session">Connecting…</small></header>
+  <header><strong><span aria-hidden="true">𝄆</span> Refrain</strong><div class="status"><small id="session">Connecting…</small><small id="live"></small></div></header>
   <div id="notice" role="status"></div>
   <main>
     <section class="player">
@@ -32,7 +32,10 @@
     </section>
     <section class="browser">
       <nav><button id="library" aria-pressed="true">Library</button><button id="up" aria-pressed="false">Up next <span id="count">0</span></button></nav>
-      <input type="search" id="search" placeholder="Find a song or artist" aria-label="Search library">
+      <div id="find">
+        <input type="search" id="search" placeholder="Search or paste link" aria-label="Search library">
+        <select id="source" aria-label="Music source" hidden><option value="">All sources</option></select>
+      </div>
       <div id="songs"></div>
       <div id="queue" hidden></div>
     </section>

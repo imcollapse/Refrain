@@ -2,7 +2,7 @@
 
 I started this fork because I wanted to pick the next song with friends without filling chat with commands.
 
-**[Open the Discord Activity setup](activity/README.md)** to run a shared queue. Each listener plays the audio inside Discord. The Activity uses a folder of MP3s you host and runs without a voice bot.
+**[Open the Discord Activity setup](activity/README.md)** to run a shared queue. Each listener plays the audio inside Discord. Queue MP3s from disk, an HTTPS catalog or an OpenSubsonic playlist. Play, pause and seek together over WebSockets, without a voice bot.
 
 ## Running a voice node
 

@@ -58,3 +58,8 @@ nav [aria-pressed=true] {border-color:var(--accent);color:var(--ink)}
  .browser {margin-top:16px;max-height:none}
  #toggle {width:46px;height:46px}
 }
+.status {display:grid;text-align:right;font-size:14px}
+#live {color:var(--accent)}
+#find:not([hidden]) {display:flex;align-items:center;gap:8px}
+#search {min-width:0}
+#source {max-width:41%;padding:11px 6px;border:0;background:#202023;color:var(--ink);border-radius:9px;font:inherit}

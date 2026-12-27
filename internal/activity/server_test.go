@@ -2,6 +2,7 @@ package activity
 
 import (
 	"bytes"
+	"context"
 	"crypto/ed25519"
 	"encoding/base64"
 	"encoding/json"
@@ -14,6 +15,9 @@ import (
 	"testing"
 	"testing/fstest"
 	"time"
+
+	"github.com/coder/websocket"
+	"github.com/coder/websocket/wsjson"
 )
 
 func TestActivity(t *testing.T) {
@@ -59,7 +63,7 @@ func TestActivity(t *testing.T) {
 	a := identity{"123", "1", "45", now, now + 3600}
 	b := a
 	b.Channel = "46"
-	for _, path := range []string{"/api/tracks", "/api/audio/0", "/api/room/i-1"} {
+	for _, path := range []string{"/api/tracks", "/api/audio/0", "/api/room/i-1", "/api/room/i-1/live"} {
 		check(httptest.NewRequest("GET", path, nil), 401)
 		for _, bad := range []identity{{"123", "1", "45", now - 100, now - 10}, {"321", "1", "45", now, now + 3600}, {"123", "1", "", now, now + 3600}} {
 			check(makeRequest(path, "", bad), 401)
@@ -78,9 +82,27 @@ func TestActivity(t *testing.T) {
 		t.Fatal("incorrect media range")
 	}
 	check(makeRequest("/api/audio/42", "", a), 404)
+	server := httptest.NewServer(handler)
+	defer server.Close()
+	ctx, cancel := context.WithTimeout(context.Background(), 4*time.Second)
+	defer cancel()
+	headers := makeRequest("/api/room/i-1/live", "", a).Header
+	headers.Set("Origin", "https://123.discordsays.com")
+	socket, _, err := websocket.Dial(ctx, "ws"+strings.TrimPrefix(server.URL, "http")+"/api/room/i-1/live", &websocket.DialOptions{HTTPHeader: headers})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer socket.CloseNow()
+	var first, after snapshot
+	if err := wsjson.Read(ctx, socket, &first); err != nil || first.Listeners != 1 {
+		t.Fatal("missing initial state", err)
+	}
 	const path = "/api/room/i-1"
 	check(makeRequest(path, `{"op":"add","id":3}`, a), 409)
 	check(makeRequest(path, `{"op":"add","id":0}`, a), 200)
+	if err := wsjson.Read(ctx, socket, &after); err != nil || after.Revision <= first.Revision || len(after.Queue) != 1 {
+		t.Fatal("missing queue push", err)
+	}
 	if !strings.Contains(check(makeRequest(path, "", a), 200), `"queue":[0]`) {
 		t.Fatal("missing song")
 	}

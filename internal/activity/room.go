@@ -14,11 +14,13 @@ type command struct {
 }
 
 type room struct {
-	Queue    []int  `json:"queue"`    // The first entry is playing.
-	Sequence uint64 `json:"sequence"` // Distinguishes consecutive plays of the same file.
-	Paused   bool   `json:"paused"`
-	Position int64  `json:"position"`
-	updated  time.Time
+	Queue     []int  `json:"queue"`    // The first entry is playing.
+	Sequence  uint64 `json:"sequence"` // Distinguishes consecutive plays of the same file.
+	Paused    bool   `json:"paused"`
+	Position  int64  `json:"position"`
+	updated   time.Time
+	listeners map[chan struct{}]struct{}
+	seek      uint64
 }
 
 func (r *room) skip() {
@@ -79,6 +81,7 @@ func (r *room) apply(c command, tracks []track) error {
 			return errors.New("Outside this track.")
 		}
 		r.Position = c.Position
+		r.seek++
 	default:
 		return errors.New("Unknown control.")
 	}

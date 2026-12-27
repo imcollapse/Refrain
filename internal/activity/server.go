@@ -3,7 +3,6 @@ package activity
 import (
 	"context"
 	"encoding/json"
-	"errors"
 	"io"
 	"io/fs"
 	"log/slog"
@@ -11,7 +10,6 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
-	"slices"
 	"strconv"
 	"strings"
 	"sync"
@@ -22,30 +20,37 @@ import (
 )
 
 type track struct {
-	Title    string `json:"title"`
-	Artist   string `json:"artist"`
-	Duration int64  `json:"duration"`
+	Title    string   `json:"title"`
+	Artist   string   `json:"artist"`
+	Duration int64    `json:"duration"`
+	Source   string   `json:"source"`
+	Links    []string `json:"links,omitempty"`
 	file     source.Track
+	upstream string
 }
 
 type Server struct {
-	local  *files.Local
-	tracks []track
-	auth   Auth
-	mu     sync.Mutex
-	rooms  map[string]*room
-	swept  time.Time
+	local    *files.Local
+	tracks   []track
+	auth     Auth
+	mu       sync.Mutex
+	rooms    map[string]*room
+	swept    time.Time
+	revision uint64
+	client   *http.Client
+	epoch    string
 }
 
 func New(dir string, auth Auth) (*Server, error) {
-	if dir == "" {
-		return nil, errors.New("set REFRAIN_ACTIVITY_DIR to a dedicated folder of shareable MP3 files")
-	}
+	return NewWithSources(Sources{Dir: dir}, auth)
+}
+
+func (s *Server) addLocal(dir string) error {
 	local, err := files.NewLocal(dir, slog.Default())
 	if err != nil {
-		return nil, err
+		return err
 	}
-	s := &Server{local: local, auth: auth, rooms: make(map[string]*room)}
+	s.local = local
 	err = filepath.WalkDir(dir, func(path string, d fs.DirEntry, err error) error {
 		if err != nil {
 			return err
@@ -68,20 +73,21 @@ func New(dir string, auth Auth) (*Server, error) {
 			slog.Warn("skipping unreadable track", "path", rel)
 			return nil
 		}
-		s.tracks = append(s.tracks, track{t.Title, t.Author, t.DurationMs, t})
+		s.tracks = append(s.tracks, track{Title: t.Title, Artist: t.Author, Duration: t.DurationMs, file: t, Source: "Local"})
 		return nil
 	})
-	if err == nil && len(s.tracks) == 0 {
-		err = errors.New("no playable MP3 files in REFRAIN_ACTIVITY_DIR")
-	}
-	if err != nil {
-		local.Close()
-		return nil, err
-	}
-	return s, nil
+	return err
 }
 
-func (s *Server) Close() error { return s.local.Close() }
+func (s *Server) Close() error {
+	if s.client != nil {
+		s.client.CloseIdleConnections()
+	}
+	if s.local != nil {
+		return s.local.Close()
+	}
+	return nil
+}
 
 func send(w http.ResponseWriter, v any) {
 	w.Header().Set("Content-Type", "application/json")
@@ -106,6 +112,7 @@ func (s *Server) Handler(web fs.FS) http.Handler {
 	api.HandleFunc("GET /api/tracks", func(w http.ResponseWriter, r *http.Request) { send(w, s.tracks) })
 	api.HandleFunc("GET /api/audio/{id}", s.audio)
 	api.HandleFunc("GET /api/room/{instance}", s.state)
+	api.HandleFunc("GET /api/room/{instance}/live", s.live)
 	api.HandleFunc("POST /api/room/{instance}", s.state)
 	mux.HandleFunc("/api/", func(w http.ResponseWriter, r *http.Request) {
 		channel := s.auth.channel(r)
@@ -132,6 +139,10 @@ func (s *Server) audio(w http.ResponseWriter, r *http.Request) {
 	id, err := strconv.Atoi(r.PathValue("id"))
 	if err != nil || id < 0 || id >= len(s.tracks) {
 		http.NotFound(w, r)
+		return
+	}
+	if target := s.tracks[id].upstream; target != "" {
+		s.stream(w, r, target)
 		return
 	}
 	stream, err := s.local.Open(r.Context(), s.tracks[id].file)
@@ -168,23 +179,11 @@ func (s *Server) state(w http.ResponseWriter, r *http.Request) {
 	}
 	s.mu.Lock()
 	now := time.Now()
-	if now.Sub(s.swept) > time.Minute {
-		for k, room := range s.rooms {
-			if now.Sub(room.updated) > 30*time.Minute {
-				delete(s.rooms, k)
-			}
-		}
-		s.swept = now
-	}
-	current := s.rooms[key]
+	current := s.getRoom(key, now)
 	if current == nil {
-		if len(s.rooms) >= 4096 {
-			s.mu.Unlock()
-			http.Error(w, "Too many rooms", 503)
-			return
-		}
-		current = &room{Queue: []int{}}
-		s.rooms[key] = current
+		s.mu.Unlock()
+		http.Error(w, "Too many rooms", 503)
+		return
 	}
 	current.advance(now, s.tracks)
 	if c.Op != "" {
@@ -193,9 +192,29 @@ func (s *Server) state(w http.ResponseWriter, r *http.Request) {
 			http.Error(w, err.Error(), 409)
 			return
 		}
+		current.wake()
 	}
-	snapshot := *current
-	snapshot.Queue = slices.Clone(current.Queue)
+	state := s.snapshot(current)
 	s.mu.Unlock()
-	send(w, snapshot)
+	send(w, state)
+}
+
+func (s *Server) getRoom(key string, now time.Time) *room {
+	if now.Sub(s.swept) > time.Minute {
+		for k, room := range s.rooms {
+			if len(room.listeners) == 0 && now.Sub(room.updated) > 30*time.Minute {
+				delete(s.rooms, k)
+			}
+		}
+		s.swept = now
+	}
+	current := s.rooms[key]
+	if current == nil {
+		if len(s.rooms) >= 4096 {
+			return nil
+		}
+		current = &room{Queue: []int{}}
+		s.rooms[key] = current
+	}
+	return current
 }
