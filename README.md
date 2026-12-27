@@ -1,6 +1,10 @@
 ![Refrain](assets/banner.svg)
 
-I started this fork because I wanted everyone in a voice channel to be able to pick the next song without typing a command. The plan is a shared queue inside a Discord Activity. For now, this repo contains the audio server.
+I started this fork because I wanted to pick the next song with friends without filling chat with commands.
+
+**[Open the Discord Activity setup](activity/README.md)** to run a shared queue. Each listener plays the audio inside Discord. The Activity uses a folder of MP3s you host and runs without a voice bot.
+
+## Running a voice node
 
 If you already have a bot, you can use Refrain on its own. Your bot keeps the queue and decides who can skip. Refrain joins voice, streams the track, and sends playback updates over a WebSocket.
 
@@ -11,7 +15,7 @@ If you already have a bot, you can use Refrain on its own. Your bot keeps the qu
 
 [Configuration](#configuration) · [Sources](#sources) · [API](#api) · [Architecture](#architecture)
 
-## Quick start
+## Voice node quick start
 
 ### Docker
 

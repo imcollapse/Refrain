@@ -7,3 +7,9 @@ CLAUDE.md
 .claude/
 .playwright-mcp/
 .env
+
+/activity/node_modules/
+/activity/dist/
+/activity/test-results/
+/activity/playwright-report/
+/music/

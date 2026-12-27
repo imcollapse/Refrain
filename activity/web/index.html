@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Refrain</title>
+  <link rel="stylesheet" href="/style.css">
+  <script defer src="/app.js"></script>
+</head>
+<body>
+  <header><strong><span aria-hidden="true">𝄆</span> Refrain</strong><small id="session">Connecting…</small></header>
+  <div id="notice" role="status"></div>
+  <main>
+    <section class="player">
+      <div id="disc" aria-hidden="true"><div>refrain</div></div>
+      <div class="details">
+        <h1 id="title">Pick the first song</h1>
+        <p id="artist">Anyone here can add to the queue.</p>
+      </div>
+      <div class="transport">
+        <input type="range" id="seek" aria-label="Seek for everyone" disabled min="0" max="1" value="0">
+        <div class="times"><span id="elapsed">0:00</span><span id="length">0:00</span></div>
+        <div class="buttons">
+          <button id="restart" aria-label="Restart track" disabled><svg viewBox="0 0 24 24"><path d="M5 4h3v16H5zm15 0L8 12l12 8z"/></svg></button>
+          <button id="toggle" aria-label="Play" disabled><svg viewBox="0 0 24 24"><path id="icon" d="M6 3v18L21 12z"/></svg></button>
+          <button id="skip" aria-label="Skip" disabled><svg viewBox="0 0 24 24"><path d="M16 4h3v16h-3zM4 4v16l12-8z"/></svg></button>
+        </div>
+        <button id="listen" hidden>Enable sound</button>
+        <label>My volume <input type="range" id="volume" min="0" max="100" value="75"></label>
+        <audio id="audio" preload="auto"></audio>
+      </div>
+    </section>
+    <section class="browser">
+      <nav><button id="library" aria-pressed="true">Library</button><button id="up" aria-pressed="false">Up next <span id="count">0</span></button></nav>
+      <input type="search" id="search" placeholder="Find a song or artist" aria-label="Search library">
+      <div id="songs"></div>
+      <div id="queue" hidden></div>
+    </section>
+  </main>
+</body>
+</html>
