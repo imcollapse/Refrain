@@ -66,6 +66,7 @@ func (p probed) track(src, identifier, uri, name string) source.Track {
 		Title:      title,
 		Author:     author,
 		Album:      p.tags.album,
+		ISRC:       p.tags.isrc,
 		DurationMs: p.durationMs,
 		URI:        uri,
 		IsStream:   !p.sized && p.durationMs == 0,

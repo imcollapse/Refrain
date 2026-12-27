@@ -16,6 +16,47 @@ REFRAIN_ACTIVITY_DIR="$PWD/music" go run ./cmd/activity -dev
 
 Open [the preview](http://127.0.0.1:3333) twice. Start a track in one tab, then seek in the other. Both tabs share a preview room. The preview only listens on loopback and skips Discord verification. Keep it off public tunnels.
 
+## Bring in Apple Music and Spotify metadata
+
+I keep the audio and the track details separate. A playlist tells Refrain what to call a song. A file in the shared library gives it something to play.
+
+For a setup without a streaming subscription, put your own shareable MP3s in `music/` and exports of your own playlists in `metadata/`. Both folders are ignored by Git. Run from the repository root after building the Activity.
+
+```sh
+REFRAIN_ACTIVITY_DIR="$PWD/music" REFRAIN_METADATA_DIR="$PWD/metadata" go run ./cmd/activity -dev
+```
+
+For Docker, mount the folder using `-v "$PWD/metadata:/metadata:ro" -e REFRAIN_METADATA_DIR=/metadata`. Restart the server when you change files. The metadata folder is optional.
+
+| Source | What to put in the folder |
+| --- | --- |
+| Apple Music | A [playlist export](https://support.apple.com/guide/music/save-a-copy-of-your-playlists-mus27cd5060f/mac) in XML or tab-separated text with English column names. |
+| Spotify | Just the `Playlist*.json` files from your [account data](https://support.spotify.com/us/article/understanding-your-data/), or a track CSV with a Spotify track URI. Don't copy your full account archive. |
+| Other catalogs | A UTF-8 CSV with `Title` and `Artist`. Add `Provider`, `Album`, `ISRC`, `DurationMs` and a public `URL` when you have them. |
+
+Use one dedicated folder. Refrain scans its top level and combines the track lists into one searchable catalog. Every verified listener can see the imported song details and public links, including unmatched titles. Playlist descriptions, account information and local file paths stay out of the catalog.
+
+For example, this CSV links an existing recording to a public page.
+
+```csv
+Title,Artist,Album,Provider,DurationMs,URL
+Sound check,Studio,Session,Studio,24000,https://example.org/tracks/check
+```
+
+Search accepts Spotify track URLs and URIs, Apple Music song and album links with a song ID, Deezer, SoundCloud, YouTube and YouTube Music links, and other exact public HTTPS links. The link must already be in the catalog. Apple XML can supply a store ID and Spotify JSON can supply a track URI. Add a CSV row for missing links. Refrain doesn't scrape links or use a streaming service's API as a source of metadata for another service's audio.
+
+### How a song gets matched
+
+Refrain looks for a recording ID (ISRC), then a public link, then a unique artist and title. It checks the album for name matches and allows a duration difference of 1.5 seconds when both durations are known. Version labels stay in the name. If a local MP3 lacks artist tags, name it `Artist - Title.mp3`. Apple Music takes precedence for display names, followed by Spotify. The audio file sets the playback duration.
+
+**No audio** means the recording is missing or ambiguous. You can find the title in search but can't queue it until you supply a matching file. Exporting a playlist doesn't include the audio or give you permission to share it.
+
+### Backup audio
+
+To keep playback going when a server goes down, give the same recording the same ISRC in multiple sources. Refrain reads the MP3 TSRC tag, the HTTPS manifest's `isrc` field and the first ISRC from OpenSubsonic. It prefers local files, then HTTPS, then OpenSubsonic. A second copy must have the same valid recording ID and a duration within 1.5 seconds.
+
+On a load error or an eight-second stall, the affected listener tries the next copy at the current room position. Other listeners keep playing. If all copies fail, **Retry audio** starts with the preferred source again.
+
 ## Connect a library
 
 You can combine the three sources below. Refrain loads the catalog at startup. Use files you're allowed to share with everyone who can launch the Activity. Keep keys and private URLs on the server.
@@ -46,7 +87,7 @@ For a file you host yourself, an entry in `music/catalog.json` looks like this.
 
 Replace the example URLs and duration with your own. Each URL should point straight to a seekable MP3 over HTTPS. The server rejects redirects. It forwards single byte ranges to the host so a listener joining halfway through can start there. Keep the duration accurate, since the room uses it to decide when to change tracks.
 
-The optional `links` field lists **public** share links for that recording. For instance, paste a Spotify track link you've added here into search and Refrain finds your hosted copy. Search ignores tracking parameters and keeps Apple Music's `i` song ID. It doesn't fetch audio from the pasted link. Every listener can read the aliases. Keep signed links in `url` only.
+The optional `links` field lists **public** share links for that recording. For instance, paste a Spotify track link you've added here into search and Refrain finds your hosted copy. Search recognizes common track URL formats and keeps Apple Music's `i` song ID. It doesn't fetch audio from the pasted link. Every listener can read the aliases. Keep signed links in `url` only.
 
 ```sh
 REFRAIN_ACTIVITY_MANIFEST="$PWD/music/catalog.json" go run ./cmd/activity -dev
@@ -63,7 +104,7 @@ export REFRAIN_SUBSONIC_PLAYLIST=shared-playlist-id
 go run ./cmd/activity -dev
 ```
 
-Refrain reads [getPlaylist](https://opensubsonic.github.io/docs/endpoints/getplaylist/) and requests the original MP3 through [stream](https://opensubsonic.github.io/docs/endpoints/stream/). It skips other formats and entries without a usable duration. If a configured playlist can't load, startup stops with an error. Playback goes through Refrain so the API key stays off listeners' devices.
+Refrain reads [getPlaylist](https://opensubsonic.github.io/docs/endpoints/getplaylist/) and requests the original MP3 through [stream](https://opensubsonic.github.io/docs/endpoints/stream/). It skips other formats and entries without a usable duration. If the playlist is unavailable at launch, Refrain starts with any other playable sources and logs a warning. Playback goes through Refrain so the API key stays off listeners' devices.
 
 ## Run inside Discord
 
@@ -118,4 +159,4 @@ npx playwright install chromium
 npm test
 ```
 
-The browser tests use FFmpeg to generate temporary test tones. They exercise two browser contexts and simulate Discord's READY message. The Go tests verify signed WebSocket joins, room isolation, timeline updates and ranged playback against a mock HTTPS library. A live Discord run is still needed to check proxy forwarding and device audio behavior.
+The browser tests use FFmpeg to generate temporary test tones. They exercise two browser contexts, simulate Discord's READY message and force a failed first copy to check recovery. The Go tests verify signed WebSocket joins, room isolation, timeline updates and ranged playback against a mock HTTPS library. A live Discord run is still needed to check proxy forwarding and device audio behavior.

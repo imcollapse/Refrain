@@ -33,11 +33,12 @@ func main() {
 		log.Fatal("run npm --prefix activity run build first")
 	}
 	app, err := activity.NewWithSources(activity.Sources{
-		Dir:        os.Getenv("REFRAIN_ACTIVITY_DIR"),
-		Manifest:   os.Getenv("REFRAIN_ACTIVITY_MANIFEST"),
-		LibraryURL: os.Getenv("REFRAIN_SUBSONIC_URL"),
-		APIKey:     os.Getenv("REFRAIN_SUBSONIC_API_KEY"),
-		Playlist:   os.Getenv("REFRAIN_SUBSONIC_PLAYLIST"),
+		Dir:         os.Getenv("REFRAIN_ACTIVITY_DIR"),
+		MetadataDir: os.Getenv("REFRAIN_METADATA_DIR"),
+		Manifest:    os.Getenv("REFRAIN_ACTIVITY_MANIFEST"),
+		LibraryURL:  os.Getenv("REFRAIN_SUBSONIC_URL"),
+		APIKey:      os.Getenv("REFRAIN_SUBSONIC_API_KEY"),
+		Playlist:    os.Getenv("REFRAIN_SUBSONIC_PLAYLIST"),
 	}, auth)
 	if err != nil {
 		log.Fatal(err)

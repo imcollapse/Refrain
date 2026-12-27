@@ -12,11 +12,13 @@ type tags struct {
 	title  string
 	artist string
 	album  string
+	isrc   string
 }
 
 var frameIDs = map[string]string{
 	"TIT2": "title", "TT2": "title",
 	"TPE1": "artist", "TP1": "artist",
+	"TSRC": "isrc", "TRC": "isrc",
 	"TALB": "album", "TAL": "album",
 }
 
@@ -71,6 +73,8 @@ func readTags(p []byte) tags {
 			out.title = text(p[body : body+size])
 		case "artist":
 			out.artist = text(p[body : body+size])
+		case "isrc":
+			out.isrc = text(p[body : body+size])
 		case "album":
 			out.album = text(p[body : body+size])
 		}

@@ -6,3 +6,4 @@ activity/dist
 activity/node_modules
 activity/test-results
 activity/playwright-report
+metadata

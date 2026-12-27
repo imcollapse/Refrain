@@ -25,6 +25,12 @@ type track struct {
 	Duration int64    `json:"duration"`
 	Source   string   `json:"source"`
 	Links    []string `json:"links,omitempty"`
+	Album    string   `json:"album,omitempty"`
+	Metadata []string `json:"metadata,omitempty"`
+	Copies   []string `json:"copies,omitempty"`
+	Missing  bool     `json:"missing,omitempty"`
+	isrc     string
+	backups  []track
 	file     source.Track
 	upstream string
 }
@@ -73,7 +79,7 @@ func (s *Server) addLocal(dir string) error {
 			slog.Warn("skipping unreadable track", "path", rel)
 			return nil
 		}
-		s.tracks = append(s.tracks, track{Title: t.Title, Artist: t.Author, Duration: t.DurationMs, file: t, Source: "Local"})
+		s.tracks = append(s.tracks, track{Title: t.Title, Artist: t.Author, Duration: t.DurationMs, file: t, Source: "Local", Album: t.Album, isrc: t.ISRC})
 		return nil
 	})
 	return err
@@ -141,11 +147,24 @@ func (s *Server) audio(w http.ResponseWriter, r *http.Request) {
 		http.NotFound(w, r)
 		return
 	}
-	if target := s.tracks[id].upstream; target != "" {
+	item := s.tracks[id]
+	if raw := r.URL.Query().Get("copy"); raw != "" {
+		n, err := strconv.Atoi(raw)
+		if err != nil || n < 1 || n > len(item.backups) {
+			http.NotFound(w, r)
+			return
+		}
+		item = item.backups[n-1]
+	}
+	if item.Missing {
+		http.NotFound(w, r)
+		return
+	}
+	if target := item.upstream; target != "" {
 		s.stream(w, r, target)
 		return
 	}
-	stream, err := s.local.Open(r.Context(), s.tracks[id].file)
+	stream, err := s.local.Open(r.Context(), item.file)
 	if err != nil {
 		http.NotFound(w, r)
 		return

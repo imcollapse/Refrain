@@ -85,3 +85,23 @@ test("filter library by source or paste a known share link", async ({page}) => {
   await page.locator("#search").fill("https://open.spotify.com/track/other");
   await expect(page.locator("#songs")).toContainText("isn’t in the shared library");
 });
+
+test("both exports find the same recording and a failed copy resumes in sync", async ({page}) => {
+  await page.goto("/");
+  const input = page.locator("#search");
+  await input.fill("https://music.apple.com/in/album/example/123?i=12345678");
+  await expect(page.locator("#songs .row")).toHaveCount(1);
+  await expect(page.locator("#songs")).toContainText("Apple Music · Spotify");
+  await input.fill("spotify:track:1234567890123456789012");
+  await expect(page.locator("#songs")).toContainText("Signal");
+  await page.route(/\/api\/audio\/\d+$/, route => route.fulfill({status: 503}));
+  await page.getByRole("button", {name:"Add Signal"}).click();
+  await expect(page.locator("#origin")).toHaveText("Backup · Local");
+  await expect.poll(() => page.locator("audio").evaluate(a => a.currentTime)).toBeGreaterThan(.2);
+  await page.locator("#seek").fill("8000");
+  await expect.poll(() => page.locator("audio").evaluate(a => a.currentTime)).toBeGreaterThan(8);
+  await input.fill("No recording");
+  await expect(page.locator("#songs")).toContainText("No audio");
+  await expect(page.locator("#songs button")).toHaveCount(0);
+  await page.locator("#skip").click();
+});

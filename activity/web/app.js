@@ -34,11 +34,11 @@ function row(track, id) {
   const artist = document.createElement("small");
   const length = document.createElement("small");
   title.textContent = track.title;
-  artist.textContent = [track.artist, track.source].filter(Boolean).join(" · ");
-  length.textContent = time(track.duration);
+  artist.textContent = [track.artist, track.album, ...(track.metadata || [track.source])].filter(Boolean).join(" · ");
+  length.textContent = track.missing ? "No audio" : time(track.duration);
   details.append(title, artist);
   item.append(details, length);
-  if (id !== undefined) {
+  if (id !== undefined && !track.missing) {
     const add = document.createElement("button");
     add.textContent = "+";
     add.setAttribute("aria-label", "Add " + track.title);
@@ -48,16 +48,34 @@ function row(track, id) {
   return item;
 }
 
-// Match owner-supplied share links locally. Keep Apple Music's song ID.
+// Normalize public recording links only. Search never requests a pasted URL.
 function canonicalLink(value) {
+  if (value.startsWith("spotify:track:")) return value;
   if (!value.startsWith("https://")) return null;
   try {
     const url = new URL(value);
-    const id = url.searchParams.get("i");
-    return url.origin + url.pathname.replace(/\/$/, "") + (id ? "?i=" + id : "");
+    const host = url.hostname.replace(/^www\./, "");
+    const parts = url.pathname.split("/").filter(Boolean);
+    const last = parts.at(-1);
+    if (host === "open.spotify.com" && parts.at(-2) === "track")
+      return "spotify:track:" + last;
+    if (host === "music.apple.com" || host === "beta.music.apple.com") {
+      const song = url.searchParams.get("i") || (parts.includes("song") && last);
+      if (song) return "apple:song:" + song;
+    }
+    if (host === "deezer.com" && parts.at(-2) === "track") return "deezer:" + last;
+    if (host === "soundcloud.com" || host === "m.soundcloud.com") return "sc:" + parts.join("/");
+    if (host === "youtu.be") return "yt:" + last;
+    if (["youtube.com", "music.youtube.com", "m.youtube.com"].includes(host) && url.searchParams.has("v"))
+      return "yt:" + url.searchParams.get("v");
+    return url.origin + url.pathname.replace(/\/$/, "") + url.search;
   } catch {
     return null;
   }
+}
+
+function sources(track) {
+  return [track.source, ...(track.copies || []), ...(track.metadata || [])].filter(Boolean);
 }
 
 function filter() {
@@ -66,9 +84,9 @@ function filter() {
   const link = canonicalLink(input);
   const songs = [];
   tracks.forEach((track, id) => {
-    if ($("source").value && track.source !== $("source").value) return;
+    if ($("source").value && !sources(track).includes($("source").value)) return;
     if (link ? track.links?.some(alias => canonicalLink(alias) === link)
-      : (track.title + " " + track.artist).toLowerCase().includes(query))
+      : [track.title, track.artist, track.album].join(" ").toLowerCase().includes(query))
       songs.push(row(track, id));
   });
   $("songs").replaceChildren(...(songs.length ? songs : [link ? "This link isn’t in the shared library." : "No matches."]));
@@ -100,12 +118,54 @@ function align(force = false) {
   }
 }
 
+let copy = 0;
+let loadGeneration = 0;
+let stalled;
+
+function openCopy(index) {
+  clearTimeout(stalled);
+  loadGeneration++;
+  copy = index;
+  const id = state.queue[0];
+  const track = tracks[id];
+  listen.hidden = true;
+  listen.textContent = "Enable sound";
+  $("artist").textContent = [track.artist, track.album].filter(Boolean).join(" · ");
+  $("origin").textContent = index ? "Backup · " + track.copies[index - 1] : track.source;
+  audio.src = "/api/audio/" + id + (index ? "?copy=" + index : "");
+}
+
+function recover() {
+  clearTimeout(stalled);
+  const track = tracks[state?.queue[0]];
+  if (!track) return;
+  if (copy < (track.copies?.length || 0)) {
+    openCopy(copy + 1);
+    if (!state.paused) play();
+  } else {
+    $("origin").textContent = "Audio unavailable";
+    listen.textContent = "Retry audio";
+    listen.hidden = false;
+  }
+}
+
+function watchStall() {
+  const generation = loadGeneration;
+  clearTimeout(stalled);
+  stalled = setTimeout(() => {
+    if (generation === loadGeneration && !state?.paused && !audio.ended &&
+        audio.readyState < 3 && listen.hidden) recover();
+  }, 8000);
+}
+
 async function play() {
+  const generation = loadGeneration;
   listen.hidden = true;
   try {
     await audio.play();
   } catch (error) {
-    if (error.name !== "AbortError") listen.hidden = false;
+    if (generation !== loadGeneration || error.name === "AbortError" || audio.error) return;
+    listen.hidden = false;
   }
 }
 
@@ -131,8 +191,11 @@ function render(next, forceSeek) {
     seek.max = (track?.duration ?? 1) - 1;
     seek.value = 0;
     seek.disabled = $("restart").disabled = $("toggle").disabled = $("skip").disabled = !track;
-    if (track) audio.src = "/api/audio/" + next.queue[0];
+    if (track) openCopy(0);
     else {
+      clearTimeout(stalled);
+      loadGeneration++;
+      $("origin").textContent = "";
       audio.removeAttribute("src");
       audio.load();
     }
@@ -245,9 +308,9 @@ async function start() {
   endpoint = "/api/room/" + encodeURIComponent(instance);
   tracks = await request("/api/tracks");
   $("session").textContent = local ? "Local preview" : "Shared listening";
-  const sources = new Set(tracks.map(track => track.source));
-  for (const source of sources) $("source").add(new Option(source, source));
-  $("source").hidden = sources.size < 2;
+  const options = new Set(tracks.flatMap(sources));
+  for (const source of options) $("source").add(new Option(source, source));
+  $("source").hidden = options.size < 2;
   $("source").onchange = filter;
   $("search").oninput = filter;
   $("library").onclick = () => tab(true);
@@ -267,17 +330,20 @@ async function start() {
   };
   seek.onpointercancel = () => { dragging = false; };
   listen.onclick = () => {
-    if (audio.error) audio.load();
+    if (listen.textContent === "Retry audio") openCopy(0);
+    if (state.paused) return;
     align(true);
     play();
   };
   audio.onloadedmetadata = () => align(true);
-  audio.onplaying = () => $("disc").classList.add("playing");
-  audio.onpause = () => $("disc").classList.remove("playing");
-  audio.onerror = () => {
-    listen.textContent = "Retry audio";
-    listen.hidden = false;
+  audio.onplaying = () => {
+    clearTimeout(stalled);
+    $("disc").classList.add("playing");
   };
+  audio.onwaiting = watchStall;
+  audio.onloadstart = watchStall;
+  audio.onpause = () => $("disc").classList.remove("playing");
+  audio.onerror = recover;
   audio.onended = () => update();
   audio.ontimeupdate = () => {
     if (!dragging && state?.queue.length) {

@@ -4,6 +4,8 @@ I started this fork because I wanted to pick the next song with friends without 
 
 **[Open the Discord Activity setup](activity/README.md)** to run a shared queue. Each listener plays the audio inside Discord. Queue MP3s from disk, an HTTPS catalog or an OpenSubsonic playlist. Play, pause and seek together over WebSockets, without a voice bot.
 
+[Import your Apple Music and Spotify playlists](activity/README.md#bring-in-apple-music-and-spotify-metadata) to match song details to your library. Refrain marks missing recordings and can switch to a backup copy if a stream fails.
+
 ## Running a voice node
 
 If you already have a bot, you can use Refrain on its own. Your bot keeps the queue and decides who can skip. Refrain joins voice, streams the track, and sends playback updates over a WebSocket.

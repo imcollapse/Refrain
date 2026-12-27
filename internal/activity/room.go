@@ -54,7 +54,7 @@ func (r *room) advance(now time.Time, tracks []track) {
 
 func (r *room) apply(c command, tracks []track) error {
 	if c.Op == "add" {
-		if c.ID < 0 || c.ID >= len(tracks) {
+		if c.ID < 0 || c.ID >= len(tracks) || tracks[c.ID].Missing {
 			return errors.New("Track unavailable.")
 		}
 		if len(r.Queue) >= 100 {

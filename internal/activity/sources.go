@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"log/slog"
 	"mime"
 	"net/http"
 	"net/url"
@@ -18,7 +19,7 @@ import (
 
 // Sources are configured by the server owner. Room commands only accept catalog IDs.
 type Sources struct {
-	Dir, Manifest                string
+	Dir, Manifest, MetadataDir   string
 	LibraryURL, APIKey, Playlist string
 }
 
@@ -41,9 +42,16 @@ func newServer(cfg Sources, auth Auth, client *http.Client) (*Server, error) {
 	}
 	if err == nil && (cfg.LibraryURL != "" || cfg.APIKey != "" || cfg.Playlist != "") {
 		err = s.addPlaylist(cfg)
+		if err != nil && len(s.tracks) > 0 {
+			slog.Warn("starting with other sources", "reason", err)
+			err = nil
+		}
 	}
 	if err == nil && len(s.tracks) == 0 {
 		err = errors.New("no playable tracks, configure REFRAIN_ACTIVITY_DIR, REFRAIN_ACTIVITY_MANIFEST or an OpenSubsonic playlist")
+	}
+	if err == nil {
+		err = s.catalog(cfg.MetadataDir)
 	}
 	if err != nil {
 		s.Close()
@@ -65,9 +73,9 @@ func (s *Server) addManifest(path string) error {
 		return err
 	}
 	var rows []struct {
-		Title, Artist, URL string
-		DurationMs         int64
-		Links              []string
+		Title, Artist, URL, ISRC, Album string
+		DurationMs                      int64
+		Links                           []string
 	}
 	if json.Unmarshal(data, &rows) != nil {
 		return errors.New("invalid Activity manifest JSON")
@@ -81,7 +89,7 @@ func (s *Server) addManifest(path string) error {
 				return fmt.Errorf("invalid share link in entry %d", i+1)
 			}
 		}
-		s.tracks = append(s.tracks, track{Title: row.Title, Artist: row.Artist, Duration: row.DurationMs, Source: "HTTPS", upstream: row.URL, Links: row.Links})
+		s.tracks = append(s.tracks, track{Title: row.Title, Artist: row.Artist, Duration: row.DurationMs, Source: "HTTPS", isrc: row.ISRC, Album: row.Album, upstream: row.URL, Links: row.Links})
 	}
 	return nil
 }
@@ -113,8 +121,9 @@ func (s *Server) addPlaylist(cfg Sources) error {
 			Status   string
 			Playlist struct {
 				Entry []struct {
-					ID, Title, Artist, Suffix string
-					Duration                  float64
+					ID, Title, Artist, Suffix, Album string
+					ISRC                             []string
+					Duration                         float64
 				}
 			}
 		} `json:"subsonic-response"`
@@ -128,7 +137,11 @@ func (s *Server) addPlaylist(cfg Sources) error {
 		if !strings.EqualFold(entry.Suffix, "mp3") || entry.ID == "" || ms <= 0 || ms > maxDuration {
 			continue
 		}
-		s.tracks = append(s.tracks, track{Title: entry.Title, Artist: entry.Artist, Duration: ms, Source: "OpenSubsonic", upstream: endpoint("stream", entry.ID)})
+		var code string
+		if len(entry.ISRC) > 0 {
+			code = entry.ISRC[0]
+		}
+		s.tracks = append(s.tracks, track{isrc: code, Album: entry.Album, Title: entry.Title, Artist: entry.Artist, Duration: ms, Source: "OpenSubsonic", upstream: endpoint("stream", entry.ID)})
 	}
 	if len(s.tracks) == count {
 		return errors.New("no playable MP3s in OpenSubsonic playlist")
