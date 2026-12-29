@@ -345,24 +345,50 @@ func (s *SoundCloud) streamURL(ctx context.Context, id string) (string, string, 
 	if err != nil {
 		return "", "", err
 	}
-	tc, ok := t.bestTranscoding()
-	if !ok || !t.playable() {
-		return "", "", source.Fail(source.SeverityCommon, Name, "stream unavailable", ErrNoTranscode)
+	var last error
+	for attempt := 0; attempt < 2; attempt++ {
+		if !t.playable() {
+			return "", "", source.Fail(source.SeverityCommon, Name, "stream unavailable", ErrNoTranscode)
+		}
+		for _, protocol := range []string{"progressive", "hls"} {
+			for _, tc := range t.Media.Transcodings {
+				if tc.Snipped || tc.Format.Protocol != protocol || !strings.HasPrefix(tc.Format.MimeType, "audio/mpeg") {
+					continue
+				}
+				u, err := url.Parse(tc.URL)
+				if err != nil {
+					last = err
+					continue
+				}
+				var out struct {
+					URL string `json:"url"`
+				}
+				if err := s.api(ctx, u.Path, u.Query(), &out); err != nil {
+					last = err
+					if ctx.Err() != nil {
+						return "", "", ctx.Err()
+					}
+					continue
+				}
+				if out.URL != "" {
+					return out.URL, protocol, nil
+				}
+				last = source.Fail(source.SeverityCommon, Name, "no stream url returned", nil)
+			}
+		}
+		if attempt == 0 {
+			var fresh apiTrack
+			if err := s.api(ctx, "/tracks/"+url.PathEscape(id), nil, &fresh); err != nil {
+				return "", "", err
+			}
+			s.tracks.Set(id, fresh)
+			t = fresh
+		}
 	}
-	u, err := url.Parse(tc.URL)
-	if err != nil {
-		return "", "", err
+	if last == nil {
+		last = ErrNoTranscode
 	}
-	var out struct {
-		URL string `json:"url"`
-	}
-	if err := s.api(ctx, u.Path, u.Query(), &out); err != nil {
-		return "", "", err
-	}
-	if out.URL == "" {
-		return "", "", source.Fail(source.SeverityCommon, Name, "no stream url returned", nil)
-	}
-	return out.URL, tc.Format.Protocol, nil
+	return "", "", last
 }
 
 func (s *SoundCloud) Warm(ctx context.Context, t source.Track) {
